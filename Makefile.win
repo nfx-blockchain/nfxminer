@@ -1,0 +1,17 @@
+# Windows MinGW Makefile for NFX SHA3-512 Miner
+
+CC = g++
+CFLAGS = -O3 -std=c++11
+LDFLAGS = -lws2_32 -lcrypt32
+
+TARGET = nfxminer.exe
+
+all: $(TARGET)
+
+$(TARGET): sha3.cpp nfxminer.cpp
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+clean:
+	del /Q $(TARGET) 2>nul
+
+.PHONY: all clean

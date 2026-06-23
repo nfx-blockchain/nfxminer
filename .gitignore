@@ -1,0 +1,17 @@
+# Build
+*.o
+*.obj
+*.exe
+*.out
+nfxminer
+nfxminer.exe
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
