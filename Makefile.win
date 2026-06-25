@@ -4,14 +4,23 @@ CC = g++
 CFLAGS = -O3 -std=c++11
 LDFLAGS = -lws2_32 -lcrypt32
 
-TARGET = nfxminer.exe
+SRCS = src/sha3.cpp src/nfxminer.cpp
+OBJDIR = obj
+BUILDDIR = build
+TARGET = $(BUILDDIR)/nfxminer.exe
+OBJS = $(patsubst %.cpp,$(OBJDIR)/%.o,$(SRCS))
 
 all: $(TARGET)
 
-$(TARGET): sha3.cpp nfxminer.cpp
-	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+$(OBJDIR)/%.o: %.cpp
+	@mkdir -p $(OBJDIR)
+	$(CC) $(CFLAGS) -c -o $@ $<
+
+$(TARGET): $(OBJS)
+	@mkdir -p $(BUILDDIR)
+	$(CC) -o $@ $^ $(LDFLAGS)
 
 clean:
-	del /Q $(TARGET) 2>nul
+	rm -rf $(OBJDIR) $(BUILDDIR)
 
 .PHONY: all clean

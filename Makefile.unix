@@ -4,17 +4,24 @@ CC = g++
 CFLAGS = -O3 -march=native -std=c++11 -I./include
 LDFLAGS = -lcurl -lpthread
 
-TARGET = build/nfxminer
-
 SRCS = src/sha3.cpp src/nfxminer.cpp
+OBJDIR = obj
+BUILDDIR = build
+TARGET = $(BUILDDIR)/nfxminer
+OBJS = $(patsubst src/%.cpp,$(OBJDIR)/%.o,$(SRCS))
 
 all: $(TARGET)
 
-$(TARGET): $(SRCS)
-	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+$(OBJDIR)/%.o: src/%.cpp
+	@mkdir -p $(OBJDIR)
+	$(CC) $(CFLAGS) -c -o $@ $<
+
+$(TARGET): $(OBJS)
+	@mkdir -p $(BUILDDIR)
+	$(CC) -o $@ $^ $(LDFLAGS)
 
 clean:
-	rm -rf build/*.exe build/nfxminer
+	rm -rf $(OBJDIR) $(BUILDDIR)
 
 install: $(TARGET)
 	cp $(TARGET) /usr/local/bin/
