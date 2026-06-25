@@ -139,9 +139,15 @@ bool submitBlock(const MiningContext& ctx, const uint8_t* blockData, size_t len)
     return false;
 }
 
+struct ThreadArgs {
+    MiningContext* ctx;
+    long tid;
+};
+
 void* mineThread(void* arg) {
-    MiningContext* ctx = (MiningContext*)arg;
-    long tid = (long)(size_t)arg;
+    ThreadArgs* args = (ThreadArgs*)arg;
+    MiningContext* ctx = args->ctx;
+    long tid = args->tid;
     
     uint64_t hashes = 0;
     time_t start = time(NULL);
@@ -239,13 +245,17 @@ int main(int argc, char* argv[]) {
     printf("Mining...\n");
     
     pthread_t* threadHandles = new pthread_t[ctx.threads];
+    ThreadArgs* threadArgs = new ThreadArgs[ctx.threads];
     for(int i=0; i<ctx.threads; i++) {
-        pthread_create(&threadHandles[i], NULL, mineThread, (void*)(size_t)i);
+        threadArgs[i].ctx = &ctx;
+        threadArgs[i].tid = i;
+        pthread_create(&threadHandles[i], NULL, mineThread, &threadArgs[i]);
     }
     for(int i=0; i<ctx.threads; i++) {
         pthread_join(threadHandles[i], NULL);
     }
     delete[] threadHandles;
+    delete[] threadArgs;
     
     return 0;
 }
