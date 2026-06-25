@@ -1,18 +1,18 @@
 # Windows MinGW Makefile for NFX SHA3-512 Miner
 
 CC = g++
-CFLAGS = -O3 -std=c++11
+CFLAGS = -O3 -std=c++11 -I./include
 LDFLAGS = -lws2_32 -lcrypt32
 
 SRCS = src/sha3.cpp src/nfxminer.cpp
 OBJDIR = obj
 BUILDDIR = build
 TARGET = $(BUILDDIR)/nfxminer.exe
-OBJS = $(patsubst %.cpp,$(OBJDIR)/%.o,$(SRCS))
+OBJS = $(patsubst src/%.cpp,$(OBJDIR)/%.o,$(SRCS))
 
 all: $(TARGET)
 
-$(OBJDIR)/%.o: %.cpp
+$(OBJDIR)/%.o: src/%.cpp
 	@mkdir -p $(OBJDIR)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
