@@ -8,12 +8,24 @@
 struct uint256 {
     uint8_t data[32];
     uint256() { memset(data, 0, 32); }
+    uint256(const uint8_t* d) { memcpy(data, d, 32); }
     bool operator<=(const uint256& o) const {
         for(int i=31; i>=0; i--) { if(data[i] < o.data[i]) return true; if(data[i] > o.data[i]) return false; }
         return true;
     }
+    bool isZero() const { for(int i=0; i<32; i++) if(data[i]) return false; return true; }
     std::string GetHex() const { char s[65]; for(int i=0; i<32; i++) sprintf(s+i*2, "%02x", data[i]); return std::string(s); }
 };
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+static inline uint64_t rol64(uint64_t x, int r) {
+    return (x << r) | (x >> (64 - r));
+}
+#ifdef __cplusplus
+}
+#endif
 
 class SHA3_512 {
 private:

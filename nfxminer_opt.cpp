@@ -41,16 +41,15 @@ uint256 targetFromBits(uint32_t nBits) {
     if(nBits == 0) return target;
     int nShift = (nBits >> 24) & 0xff;
     uint32_t nWord = nBits & 0x007fffff;
-    for(int i=0; i<8; i++) { target.data[i] = nWord & 0xff; nWord >>= 8; }
-    if(nShift <= 3) {
-        int shift = (3 - nShift) * 8;
-        memmove(target.data + shift, target.data, 32 - shift);
-        memset(target.data, 0, shift);
-    } else {
-        int shift = (nShift - 3) * 8;
-        memset(target.data + 32 - shift, 0, shift);
-        memmove(target.data + shift, target.data, 32 - shift);
-        memset(target.data, 0, shift);
+    // Convert to little-endian bytes
+    for(int i = 0; i < 4; i++) target.data[i] = (nWord >> (i * 8)) & 0xff;
+    // Shift target to proper position: coefficient * 2^(8*(exponent-3))
+    if(nShift >= 3) {
+        int shiftBytes = (nShift - 3) * 8;
+        if(shiftBytes >= 32) memset(target.data, 0, 32);
+        else memmove(target.data + shiftBytes, target.data, 32 - shiftBytes);
+        // Clear the bytes that were moved from
+        for(int i = 0; i < shiftBytes && i < 32; i++) target.data[i] = 0;
     }
     return target;
 }
@@ -65,33 +64,28 @@ void* mineThread(void* arg) {
     
     uint64_t hashes = 0;
     time_t start = time(NULL);
+    time_t lastReport = start;
     
-    // Each thread starts at different nonce range
-    uint64_t startNonce = (uint64_t)tid * (0xFFFFFFFFULL / ctx->threads);
-    
-    for(uint64_t nonce = startNonce; ctx->running; nonce++) {
-        header.nNonce = (uint32_t)(nonce & 0xFFFFFFFF);
-        if(nonce >> 32) header.nTime = (uint32_t)((nonce >> 32) & 0xFFFFFFFF);
+    for(uint64_t nonce = tid; ctx->running; nonce += ctx->threads) {
+        header.nNonce = (uint32_t)nonce;
         
         uint256 hash = SHA3_512::hash256(&header, sizeof(header));
         hashes++;
         
-        // Double hash check for proper target comparison
         uint256 hash2 = SHA3_512::hash256(hash.data, 32);
         
-        if(!(hash2 > ctx->target)) {
+        if(hash2 <= ctx->target) {
             printf("\n*** THREAD %ld FOUND BLOCK ***\n", tid);
             printf("Hash: %s\nNonce: %u\n", hash2.GetHex().c_str(), header.nNonce);
             ctx->running = false;
             break;
         }
         
-        if((nonce & 0x3fffff) == 0) {
-            time_t elapsed = time(NULL) - start;
-            if(elapsed > 0) {
-                double mh = hashes / elapsed;
-                printf("[T%d] %llu hashes (%.2f MH/s)\n", tid, hashes, mh);
-            }
+        time_t now = time(NULL);
+        if(now - lastReport >= 10) {
+            double mh = hashes / (now - start);
+            printf("[T%d] %llu hashes (%.2f MH/s)\n", tid, hashes, mh);
+            lastReport = now;
         }
     }
     return NULL;
@@ -106,7 +100,7 @@ int main(int argc, char* argv[]) {
     ctx.running = true;
     ctx.nBits = 0x1f00ffff;
     
-    printf("NFX SHA3-512 Miner v1.0 (Optimized)\n\n");
+    printf("NFX SHA3-512 Miner v2.1 (Optimized)\n\n");
     
     for(int i=1; i<argc; i++) {
         if(strcmp(argv[i], "-o") == 0 && i+1 < argc) ctx.rpcUrl = argv[++i];

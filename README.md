@@ -14,10 +14,24 @@ Standalone miner for NFXBlockChain using SHA3-512 (Keccak-512) algorithm.
 
 ### Linux
 ```bash
-make -f Makefile.linux
+# Debian/Ubuntu
+sudo apt install build-essential libcurl4-openssl-dev
+
+# RHEL/CentOS/Fedora
+sudo dnf install gcc-c++ make libcurl-devel
 ```
 
-### Windows (MinGW)
+```bash
+make -f Makefile.unix
+```
+
+### Windows (cross-compile from Linux)
+```bash
+sudo apt install gcc-mingw-w64 g++-mingw-w64 make
+make -f Makefile.win CC=x86_64-w64-mingw32-g++ clean all
+```
+
+### Windows (native MinGW)
 ```bash
 make -f Makefile.win
 ```

@@ -1,18 +1,20 @@
 # Linux Makefile for NFX SHA3-512 Miner
 
 CC = g++
-CFLAGS = -O3 -march=native -std=c++11
+CFLAGS = -O3 -march=native -std=c++11 -I./include
 LDFLAGS = -lcurl -lpthread
 
-TARGET = nfxminer
+TARGET = build/nfxminer
+
+SRCS = src/sha3.cpp src/nfxminer.cpp
 
 all: $(TARGET)
 
-$(TARGET): sha3.cpp nfxminer.cpp
+$(TARGET): $(SRCS)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
 clean:
-	rm -f $(TARGET)
+	rm -rf build/*.exe build/nfxminer
 
 install: $(TARGET)
 	cp $(TARGET) /usr/local/bin/
